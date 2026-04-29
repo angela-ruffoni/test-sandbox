@@ -1,0 +1,467 @@
+import React, { useMemo, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import {
+  CheckCircle2,
+  Circle,
+  Crown,
+  Download,
+  Flame,
+  Plus,
+  RotateCcw,
+  Shuffle,
+  Sparkles,
+  Trophy,
+  Zap
+} from "lucide-react";
+
+const challengeCards = [
+  {
+    product: "CTV / OTT",
+    banned: ["CTV", "OTT", "streaming TV", "programmatic"],
+    prompt: "Open the door for a local advertiser who wants more awareness in their best neighborhoods.",
+    example: "We can put your message on the biggest screen in the house, in front of the people most likely to care."
+  },
+  {
+    product: "Geofencing",
+    banned: ["geofence", "geo", "location targeting", "polygon"],
+    prompt: "Open the door for a business that wants to reach people visiting competitors.",
+    example: "We can reach people after they have physically visited places that show they may be ready to buy from you."
+  },
+  {
+    product: "Streaming Audio",
+    banned: ["streaming audio", "digital audio", "audio network"],
+    prompt: "Open the door for a client who wants to reach people during the day when they are busy and mobile.",
+    example: "We can keep your message with people while they are driving, working, walking, or working out."
+  },
+  {
+    product: "Google Search",
+    banned: ["Google", "search", "SEM", "keywords"],
+    prompt: "Open the door for a business that wants to capture people who are actively shopping.",
+    example: "We can help you show up when someone is already looking for exactly what you sell."
+  },
+  {
+    product: "Lead Generation",
+    banned: ["lead gen", "forms", "Meta", "Zapier"],
+    prompt: "Open the door for a client who wants names, numbers, and real follow-up opportunities.",
+    example: "We can turn interested people into actual contacts your team can follow up with right away."
+  },
+  {
+    product: "Retargeting",
+    banned: ["retargeting", "remarketing", "pixel", "tag"],
+    prompt: "Open the door for a client who has website visitors but not enough conversions.",
+    example: "We can stay in front of people who already showed interest, so they do not forget you before they decide."
+  },
+  {
+    product: "Pre-Roll Video",
+    banned: ["pre-roll", "video ad", "YouTube"],
+    prompt: "Open the door for a business that has a visual story to tell.",
+    example: "We can show your story before people watch the content they already care about."
+  },
+  {
+    product: "Social Mirroring",
+    banned: ["social mirroring", "social", "display"],
+    prompt: "Open the door for a client who has strong posts but limited reach.",
+    example: "We can take the message your audience already likes and put it in more places across the internet."
+  },
+  {
+    product: "Performance Max",
+    banned: ["Performance Max", "PMax", "Google", "algorithm"],
+    prompt: "Open the door for a client who wants more efficient online results without guessing where customers are.",
+    example: "We can use one smart campaign to find your best prospects across the places they already spend time online."
+  },
+  {
+    product: "Amazon OTT",
+    banned: ["Amazon", "OTT", "Fire TV", "publisher list"],
+    prompt: "Open the door for a retailer who wants to reach real shoppers with purchase behavior signals.",
+    example: "We can reach households whose shopping behavior suggests they are likely to be in the market for what you sell."
+  }
+];
+
+const starterPlayers = ["Rep 1", "Rep 2", "Rep 3"];
+
+const checklist = [
+  { key: "clarity", label: "Simple to understand", sub: "Would an 8th grader get it?" },
+  { key: "benefit", label: "Clear outcome", sub: "Does it answer why they should care?" },
+  { key: "specificity", label: "Feels real", sub: "Could this connect to a real client?" },
+  { key: "openPower", label: "Makes me lean in", sub: "Would they say, tell me more?" }
+];
+
+const bonusItems = [
+  { key: "realTalk", label: "Real Talk", sub: "Sounds natural, not scripted" },
+  { key: "headNod", label: "Head Nod", sub: "The room reacts" },
+  { key: "guessable", label: "Guessable", sub: "Team can identify the product" }
+];
+
+function freshScore() {
+  return {
+    clarity: false,
+    benefit: false,
+    specificity: false,
+    openPower: false,
+    realTalk: false,
+    headNod: false,
+    guessable: false
+  };
+}
+
+function scoreTotal(score) {
+  const base = checklist.reduce((sum, item) => sum + (score[item.key] ? 2 : 0), 0);
+  const bonus = bonusItems.reduce((sum, item) => sum + (score[item.key] ? 1 : 0), 0);
+  return base + bonus;
+}
+
+export default function COREOpenBuilderMobile() {
+  const [players, setPlayers] = useState(starterPlayers);
+  const [newPlayer, setNewPlayer] = useState("");
+  const [activePlayer, setActivePlayer] = useState(starterPlayers[0]);
+  const [cardIndex, setCardIndex] = useState(0);
+  const [sentence, setSentence] = useState("");
+  const [scores, setScores] = useState({});
+  const [lineBank, setLineBank] = useState([]);
+  const [showExample, setShowExample] = useState(false);
+  const [sessionName, setSessionName] = useState("CORE 5-Minute Open Drill");
+  const [superstar, setSuperstar] = useState(false);
+
+  const card = challengeCards[cardIndex];
+  const activeScore = scores[activePlayer] || freshScore();
+  const total = scoreTotal(activeScore);
+  const progress = Math.round((total / 11) * 100);
+
+  const leaderboard = useMemo(() => {
+    return players
+      .map((name) => ({ name, total: scoreTotal(scores[name] || freshScore()) }))
+      .sort((a, b) => b.total - a.total);
+  }, [players, scores]);
+
+  const containsBannedWord = useMemo(() => {
+    const lower = sentence.toLowerCase();
+    return card.banned.filter((word) => lower.includes(word.toLowerCase()));
+  }, [sentence, card]);
+
+  function toggleScore(key) {
+    setScores((prev) => {
+      const next = {
+        ...prev,
+        [activePlayer]: {
+          ...(prev[activePlayer] || freshScore()),
+          [key]: !(prev[activePlayer] || freshScore())[key]
+        }
+      };
+      const newTotal = scoreTotal(next[activePlayer]);
+      if (newTotal >= 8) {
+        setSuperstar(true);
+        setTimeout(() => setSuperstar(false), 1800);
+      }
+      return next;
+    });
+  }
+
+  function addPlayer() {
+    const trimmed = newPlayer.trim();
+    if (!trimmed || players.includes(trimmed)) return;
+    setPlayers([...players, trimmed]);
+    setActivePlayer(trimmed);
+    setNewPlayer("");
+  }
+
+  function randomCard() {
+    const next = Math.floor(Math.random() * challengeCards.length);
+    setCardIndex(next);
+    setSentence("");
+    setShowExample(false);
+  }
+
+  function nextRep() {
+    const currentIndex = players.indexOf(activePlayer);
+    const nextIndex = (currentIndex + 1) % players.length;
+    setActivePlayer(players[nextIndex]);
+    setSentence("");
+    setShowExample(false);
+    randomCard();
+  }
+
+  function saveLine() {
+    if (!sentence.trim()) return;
+    const saved = {
+      date: new Date().toLocaleString(),
+      player: activePlayer,
+      product: card.product,
+      sentence: sentence.trim(),
+      score: total,
+      tag: total >= 8 ? "Superstar Moment" : "Steal This Line"
+    };
+    setLineBank([saved, ...lineBank]);
+  }
+
+  function exportLines() {
+    const header = "Player,Product,Score,Tag,Sentence,Date
+";
+    const rows = lineBank
+      .map((line) =>
+        [line.player, line.product, line.score, line.tag, line.sentence, line.date]
+          .map((value) => `"${String(value).replaceAll('"', '""')}"`)
+          .join(",")
+      )
+      .join("
+");
+    const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "core-open-builder-lines.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function resetSession() {
+    setScores({});
+    setSentence("");
+    setLineBank([]);
+    setShowExample(false);
+    setCardIndex(0);
+  }
+
+  const CheckButton = ({ item, bonus = false }) => {
+    const checked = activeScore[item.key];
+    return (
+      <button
+        onClick={() => toggleScore(item.key)}
+        className={`w-full rounded-2xl border p-4 text-left transition active:scale-[.99] ${
+          checked ? "border-blue-500 bg-blue-50 shadow-md" : "border-slate-200 bg-white"
+        }`}
+      >
+        <div className="flex items-start gap-3">
+          {checked ? <CheckCircle2 className="mt-1 h-6 w-6 text-blue-700" /> : <Circle className="mt-1 h-6 w-6 text-slate-400" />}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <div className="font-black text-slate-950">{item.label}</div>
+              <Badge variant={checked ? "default" : "secondary"}>{bonus ? "+1" : "+2"}</Badge>
+            </div>
+            <div className="mt-1 text-sm text-slate-500">{item.sub}</div>
+          </div>
+        </div>
+      </button>
+    );
+  };
+
+  return (
+    <div className="min-h-screen bg-[#041233] text-slate-100">
+      <AnimatePresence>
+        {superstar && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            className="fixed inset-x-4 top-6 z-50 mx-auto max-w-md rounded-3xl border border-cyan-300 bg-white p-5 text-center text-slate-950 shadow-2xl"
+          >
+            <div className="mx-auto mb-2 flex h-14 w-14 items-center justify-center rounded-full bg-blue-700 text-white">
+              <Crown className="h-8 w-8" />
+            </div>
+            <div className="text-2xl font-black">SUPERSTAR MOMENT</div>
+            <div className="text-sm text-slate-500">That line is strong enough to steal.</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <div className="mx-auto max-w-5xl px-3 py-4 sm:px-5 sm:py-8">
+        <div className="sticky top-0 z-30 -mx-3 mb-4 border-b border-white/10 bg-[#041233]/95 px-3 py-3 backdrop-blur sm:static sm:mx-0 sm:rounded-3xl sm:border sm:p-5">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.25em] text-cyan-300">
+                <Sparkles className="h-4 w-4" /> Team CORE
+              </div>
+              <h1 className="text-2xl font-black italic tracking-tight sm:text-5xl">CORE Open Builder</h1>
+              <p className="hidden text-sm text-slate-300 sm:block">Focus on the actions that drive results.</p>
+            </div>
+            <div className="rounded-2xl bg-white px-4 py-3 text-center text-slate-950 shadow-lg">
+              <div className="text-xs font-bold uppercase text-slate-500">Score</div>
+              <div className="text-3xl font-black">{total}/11</div>
+            </div>
+          </div>
+          <div className="mt-3">
+            <div className="mb-1 flex justify-between text-xs font-bold uppercase tracking-wider text-slate-300">
+              <span>CORE Progress</span>
+              <span>{progress}%</span>
+            </div>
+            <Progress value={progress} className="h-3" />
+          </div>
+        </div>
+
+        <div className="grid gap-4 lg:grid-cols-[1.2fr_.8fr]">
+          <div className="space-y-4">
+            <Card className="overflow-hidden rounded-3xl border-0 bg-white text-slate-950 shadow-2xl">
+              <div className="bg-gradient-to-r from-blue-950 via-blue-800 to-cyan-500 p-4 text-white">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-xs font-bold uppercase tracking-[.22em] text-cyan-200">Today’s Drill</div>
+                    <Input
+                      value={sessionName}
+                      onChange={(e) => setSessionName(e.target.value)}
+                      className="mt-2 h-10 border-white/20 bg-white/10 text-lg font-black text-white placeholder:text-white/60"
+                    />
+                  </div>
+                  <Button onClick={randomCard} size="icon" className="rounded-2xl bg-white text-blue-900 hover:bg-slate-100">
+                    <Shuffle className="h-5 w-5" />
+                  </Button>
+                </div>
+              </div>
+              <CardContent className="p-4 sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-bold uppercase tracking-widest text-slate-500">Do not say the product</div>
+                    <div className="text-3xl font-black italic text-blue-950">{card.product}</div>
+                  </div>
+                  <Badge className="rounded-full px-4 py-2">{activePlayer}</Badge>
+                </div>
+
+                <div className="mt-4 rounded-2xl bg-slate-100 p-4 text-base font-semibold sm:text-lg">{card.prompt}</div>
+
+                <div className="mt-4">
+                  <div className="mb-2 text-xs font-black uppercase tracking-widest text-red-600">Banned Words</div>
+                  <div className="flex flex-wrap gap-2">
+                    {card.banned.map((word) => (
+                      <Badge key={word} variant="destructive" className="rounded-full px-3 py-1">{word}</Badge>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="mt-5">
+                  <label className="mb-2 block text-xs font-black uppercase tracking-widest text-slate-500">One-Sentence Opener</label>
+                  <Textarea
+                    value={sentence}
+                    onChange={(e) => setSentence(e.target.value)}
+                    placeholder="Type the opener here..."
+                    className="min-h-28 rounded-2xl text-base sm:text-lg"
+                  />
+                  {containsBannedWord.length > 0 && (
+                    <div className="mt-2 rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700">
+                      Auto-fail warning: {containsBannedWord.join(", ")}
+                    </div>
+                  )}
+                </div>
+
+                <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                  <Button onClick={saveLine} className="rounded-2xl">
+                    <Flame className="mr-2 h-4 w-4" /> Save Line
+                  </Button>
+                  <Button onClick={nextRep} variant="outline" className="rounded-2xl">Next Rep</Button>
+                  <Button onClick={() => setShowExample(!showExample)} variant="outline" className="col-span-2 rounded-2xl sm:col-span-1">
+                    {showExample ? "Hide Example" : "Show Example"}
+                  </Button>
+                </div>
+
+                {showExample && (
+                  <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-4 rounded-2xl border border-cyan-200 bg-cyan-50 p-4">
+                    <div className="mb-1 text-xs font-black uppercase tracking-widest text-cyan-700">Example</div>
+                    <div className="font-semibold">“{card.example}”</div>
+                  </motion.div>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className="rounded-3xl border-0 bg-white text-slate-950 shadow-2xl">
+              <CardContent className="p-4 sm:p-6">
+                <div className="mb-4 flex items-center justify-between">
+                  <div>
+                    <div className="text-xs font-bold uppercase tracking-[.22em] text-blue-700">CORE Open Checklist</div>
+                    <h2 className="text-2xl font-black">Check the actions that drive results</h2>
+                  </div>
+                  <Zap className="h-7 w-7 text-blue-700" />
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {checklist.map((item) => <CheckButton key={item.key} item={item} />)}
+                </div>
+                <div className="mt-5 border-t pt-5">
+                  <div className="mb-3 text-xs font-black uppercase tracking-widest text-slate-500">Bonus Points</div>
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    {bonusItems.map((item) => <CheckButton key={item.key} item={item} bonus />)}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="space-y-4">
+            <Card className="rounded-3xl border-0 bg-white text-slate-950 shadow-2xl">
+              <CardContent className="p-4 sm:p-6">
+                <div className="mb-4 flex items-center gap-2">
+                  <Trophy className="h-6 w-6 text-blue-800" />
+                  <h2 className="text-2xl font-black">Leaderboard</h2>
+                </div>
+                <div className="space-y-2">
+                  {leaderboard.map((row, idx) => (
+                    <button
+                      key={row.name}
+                      onClick={() => setActivePlayer(row.name)}
+                      className={`flex w-full items-center justify-between rounded-2xl p-3 text-left ${activePlayer === row.name ? "bg-blue-900 text-white" : "bg-slate-100 text-slate-950"}`}
+                    >
+                      <div className="font-black">#{idx + 1} {row.name}</div>
+                      <Badge variant={activePlayer === row.name ? "secondary" : "default"}>{row.total}</Badge>
+                    </button>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="rounded-3xl border-0 bg-white text-slate-950 shadow-2xl">
+              <CardContent className="p-4 sm:p-6">
+                <h2 className="mb-3 text-2xl font-black">Players</h2>
+                <div className="flex gap-2">
+                  <Input value={newPlayer} onChange={(e) => setNewPlayer(e.target.value)} placeholder="Add rep" className="rounded-2xl" />
+                  <Button onClick={addPlayer} className="rounded-2xl"><Plus className="h-4 w-4" /></Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="rounded-3xl border-0 bg-white text-slate-950 shadow-2xl">
+              <CardContent className="p-4 sm:p-6">
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <h2 className="text-2xl font-black">Steal the Line</h2>
+                  <Button onClick={exportLines} disabled={lineBank.length === 0} variant="outline" size="icon" className="rounded-2xl">
+                    <Download className="h-4 w-4" />
+                  </Button>
+                </div>
+                {lineBank.length === 0 ? (
+                  <p className="text-sm text-slate-500">Save the best lines here. This becomes your team’s talk-track bank.</p>
+                ) : (
+                  <div className="max-h-[420px] space-y-3 overflow-auto pr-1">
+                    {lineBank.map((line, idx) => (
+                      <div key={idx} className="rounded-2xl border bg-slate-50 p-4">
+                        <div className="mb-1 flex flex-wrap items-center gap-2 text-xs font-black uppercase tracking-wider text-slate-500">
+                          <span>{line.player}</span>
+                          <span>•</span>
+                          <span>{line.product}</span>
+                          <Badge>{line.score}</Badge>
+                        </div>
+                        <div className="font-semibold">“{line.sentence}”</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <div className="grid grid-cols-2 gap-2 pb-8">
+              <Button onClick={resetSession} variant="outline" className="rounded-2xl border-white/30 text-white hover:text-slate-950">
+                <RotateCcw className="mr-2 h-4 w-4" /> Reset
+              </Button>
+              <Button onClick={randomCard} className="rounded-2xl bg-cyan-500 text-blue-950 hover:bg-cyan-400">
+                New Card
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        <div className="py-6 text-center text-xs font-bold uppercase tracking-[.45em] text-cyan-300">
+          Focus. Execute. Win Together.
+        </div>
+      </div>
+    </div>
+  );
+}
